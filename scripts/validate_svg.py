@@ -3,12 +3,14 @@
 
 This catches structural mistakes and common geometry risks:
 
-- structure, ids, title/desc, viewBox profile, discouraged elements;
+- structure, ids, title/desc, standard or declared custom viewBox profile,
+  discouraged elements;
 - ordered-flow sequence numbering and visible badges;
 - connector endpoints that stop short of, or sink inside, their data-from /
   data-to node rectangles;
 - text lines whose estimated width overflows, or crowds, the node rectangle,
-  and free text that spans a large share of the canvas width.
+  free text that spans a large share of the canvas width, and sparse copy that
+  sits visibly off-center in a wide, low callout card.
 
 It deliberately does not claim to replace browser rendering or manual connector
 tracing. Width estimates assume serif CJK/Latin mixes and err on the wide side.
@@ -266,6 +268,67 @@ def check_text_overflow(
                         f"text too close to node edge in '{group_id}': {content[:30]!r} "
                         f"(padding {min(pad_left, pad_right):.0f}u < {MIN_TEXT_PADDING:g})"
                     )
+
+
+def check_wide_card_balance(
+    root: ET.Element,
+    rects: dict[str, tuple[float, float, float, float]],
+    warnings: list[str],
+) -> None:
+    """Flag sparse copy that creates accidental dead space in wide, low cards.
+
+    Only direct text children count. This avoids treating a container around a
+    grid of nested cards as one callout and preserves intentional label-plus-
+    content compositions whose combined text already spans the card.
+    """
+    css = parse_css_classes(root)
+    for group in root.iter():
+        group_id = group.get("id")
+        if local_name(group.tag) != "g" or group_id not in rects:
+            continue
+        if group.get("data-text-layout") in {"columns", "grid", "left"}:
+            continue
+        rect_x, _rect_y, rect_w, rect_h = rects[group_id]
+        if rect_h <= 0 or rect_w / rect_h < 4.25 or rect_h > 200:
+            continue
+
+        extents: list[tuple[float, float]] = []
+        for text in group:
+            if local_name(text.tag) != "text":
+                continue
+            base = resolve_font(text, css, (16.0, False, "start"))
+            base_x = number(text.get("x")) or 0.0
+            tspans = [child for child in text if local_name(child.tag) == "tspan"]
+            lines = tspans or [text]
+            for line in lines:
+                size, bold, anchor = resolve_font(line, css, base)
+                x = number(line.get("x"))
+                if x is None:
+                    x = base_x
+                content = (line.text or "").strip()
+                if not content:
+                    continue
+                width = estimate_text_width(content, size, bold)
+                if anchor == "middle":
+                    extents.append((x - width / 2, x + width / 2))
+                elif anchor == "end":
+                    extents.append((x - width, x))
+                else:
+                    extents.append((x, x + width))
+
+        if not extents or len(extents) > 4:
+            continue
+        text_left = min(left for left, _right in extents)
+        text_right = max(right for _left, right in extents)
+        occupied = text_right - text_left
+        text_center = (text_left + text_right) / 2
+        card_center = rect_x + rect_w / 2
+        if occupied < rect_w * 0.68 and abs(text_center - card_center) > rect_w * 0.12:
+            warnings.append(
+                f"sparse text is visually off-center in wide card '{group_id}' "
+                f"(occupies {occupied / rect_w:.0%} of width; center offset "
+                f"{abs(text_center - card_center):.0f}u); center the text block or narrow the card"
+            )
 
 
 def path_endpoints(d: str) -> list[tuple[float, float]]:
@@ -572,13 +635,33 @@ def main() -> int:
         errors.append("a valid positive viewBox is required")
     else:
         ratio = viewbox[2] / viewbox[3]
-        profile, expected = min(KNOWN_RATIOS.items(), key=lambda item: abs(item[1] - ratio))
-        if not math.isclose(ratio, expected, rel_tol=0.015, abs_tol=0.015):
-            errors.append(
-                f"viewBox ratio {ratio:.4f} does not match 16:9, 4:3, 3:4, or 1:1"
-            )
+        if root.get("data-canvas-profile") == "custom":
+            width = number(root.get("width"))
+            height = number(root.get("height"))
+            if width is None or height is None:
+                errors.append(
+                    "a custom canvas profile must declare numeric width and height"
+                )
+            elif not (
+                math.isclose(width, viewbox[2], abs_tol=0.01)
+                and math.isclose(height, viewbox[3], abs_tol=0.01)
+            ):
+                errors.append(
+                    "custom canvas width and height must match the viewBox dimensions"
+                )
+            else:
+                print(f"Canvas profile: custom ({viewbox[2]:g}×{viewbox[3]:g})")
         else:
-            print(f"Canvas profile: {profile} ({viewbox[2]:g}×{viewbox[3]:g})")
+            profile, expected = min(
+                KNOWN_RATIOS.items(), key=lambda item: abs(item[1] - ratio)
+            )
+            if not math.isclose(ratio, expected, rel_tol=0.015, abs_tol=0.015):
+                errors.append(
+                    f"viewBox ratio {ratio:.4f} does not match 16:9, 4:3, 3:4, or 1:1; "
+                    'declare data-canvas-profile="custom" for an exact platform canvas'
+                )
+            else:
+                print(f"Canvas profile: {profile} ({viewbox[2]:g}×{viewbox[3]:g})")
 
     ids: dict[str, ET.Element] = {}
     for element in root.iter():
@@ -624,13 +707,20 @@ def main() -> int:
     rects = node_rects(root)
     check_connector_endpoints(root, rects, warnings)
     check_text_overflow(root, rects, warnings)
+    check_wide_card_balance(root, rects, warnings)
     if viewbox is not None:
         check_free_text_width(root, rects, viewbox, warnings)
 
     for element in root.iter():
         name = local_name(element.tag)
         if name in DISCOURAGED:
-            warnings.append(f"<{name}> uses {DISCOURAGED[name]}")
+            permitted_brand_raster = (
+                name == "image"
+                and root.get("data-output-kind") == "editorial-cover"
+                and element.get("data-asset-role") == "brand-logo"
+            )
+            if not permitted_brand_raster:
+                warnings.append(f"<{name}> uses {DISCOURAGED[name]}")
         if viewbox is not None:
             check_simple_geometry(element, viewbox, warnings)
 

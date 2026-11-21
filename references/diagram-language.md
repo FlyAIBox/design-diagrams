@@ -94,6 +94,16 @@ For Agent Harness subjects, keep these distinctions when applicable:
 
 When a product uses its own term, show it and add a short note. Do not substitute a more familiar term if that changes behavior.
 
+### First-occurrence annotation
+
+When a term is ambiguous, polysemous, or likely to be misread by the target audience, annotate its first occurrence in each diagram with a short parenthetical note:
+
+- 「物理模型」 is easily misread as an embodied-AI model. Write 「物理模型（Provider 实际提供的模型）」 on first use; subsequent occurrences in the same diagram may use the bare term.
+- 「虚拟模型」 pairs with it: 「虚拟模型（逻辑模型，本身不执行推理）」.
+- If the annotation makes the label too long for its node, move the full definition to the diagram's legend, footer, or the set's README glossary, and keep only a minimal hint (「实际模型」) in the node.
+
+The test: a reader from an adjacent field (not the source project) should not be able to confidently misinterpret the term.
+
 ## Levels
 
 Levels describe explanatory scope, not importance. Define them once in the semantic brief. A common software-oriented scheme is:
@@ -123,3 +133,25 @@ Node copy must read like something its author would say aloud, not like compress
 - Each line should contain a complete, specific statement: a subject or object plus a verb the reader can act on.
 - When a list is genuinely parallel, let line lengths vary naturally; do not pad or clip for symmetry.
 - Read every label aloud before delivery. If it sounds like machine-generated filler, rewrite it.
+
+### Rewriting coined compressions (Chinese)
+
+The most common failure is 造词式压缩: inventing a compact term that forces the reader to mentally expand it. Users consistently reject these even after one round of fixes, so get the expansion right the first time.
+
+| ❌ Coined compression | ✅ Plain statement |
+| --- | --- |
+| 源码级控制流 | 数据流转与具体实现 |
+| 运行后收尾 / Settle 管线 | 结束后处理（agent_end 之后的重试、恢复与排空队列） |
+| 模型—工具闭环 | 模型与工具交替执行 |
+| 自然停止点 | 内层循环停下来（没有工具调用、没有待注入消息） |
+
+Rewriting principles:
+
+- Expand the hidden verb and object. 「虚拟模型路由」 leaves the reader asking whether 路由 is an action or a result; write 「虚拟模型路由到物理模型」 or 「虚拟模型经路由解析为物理模型」.
+- Prefer timeline vocabulary for process phases: during (模型与工具交替执行), mid-run (中途控制 / 中途插入), after (结束后处理). Readers parse time words faster than invented nouns.
+- A reader should understand the label 一眼看出说的是什么 — without pausing, re-reading, or supplying context from elsewhere in the diagram.
+- Record banned phrasings and their replacements as a 用语约定 section in the diagram set's README so later revisions do not reintroduce them.
+
+### ASD-STE100 as a wording baseline
+
+All diagram copy follows ASD-STE100 (Simplified Technical English) discipline: one word one meaning, active voice, simple tenses, one statement per sentence. The full rules are in [ste-diagram.md](ste-diagram.md). When a label reads as filler, "rewrite this 80% of the way to ASD-STE100" is an effective instruction — LLMs know the spec well, and the full spec is stringent.

@@ -45,8 +45,12 @@ An optional, compact mathematical annotation used only when a requested calculat
 _Avoid_: Decorative formula, equation label
 
 **Canvas Profile**:
-The chosen aspect ratio and target rendering dimensions shared by a Source SVG and its PNG Preview. Supported profiles are 16:9, 4:3, 3:4, and 1:1.
+The chosen aspect ratio and target rendering dimensions shared by a Source SVG and its PNG Preview. Standard profiles are 16:9, 4:3, 3:4, and 1:1. An exact platform profile, such as 900×383, overrides them when the user specifies it.
 _Avoid_: Page size, screenshot size
+
+**Editorial Cover**:
+A restrained, text-led article cover or social header built from typography, brand assets, simple vector motifs, and deliberate whitespace. It uses an exact platform Canvas Profile and does not contain photo compositing or free-form illustration.
+_Avoid_: Poster, banner template, diagram cover
 
 **High-resolution Preview**:
 A PNG Preview rendered directly from the final Source SVG at no less than twice the intended display resolution, without later stretching or aspect-ratio changes.

@@ -13,6 +13,10 @@ Use a stable viewBox and export the PNG Preview directly from it.
 | 3:4 | `0 0 900 1200` | `1800×2400` |
 | 1:1 | `0 0 1200 1200` | `2400×2400` |
 
+The validator checks the aspect ratio, not the absolute numbers, so a proportional viewBox is also valid. For mobile-readable 3:4 variants, `0 0 1200 1600` (PNG `2400×3200`) gives more room for the 15–20% larger type those variants need.
+
+For an exact platform Canvas Profile, use the requested pixel dimensions as the viewBox. Declare `data-canvas-profile="custom"` on the root so strict validation accepts the non-standard ratio. For an Editorial Cover, also declare `data-output-kind="editorial-cover"`. Render the review preview at 2×, then export the delivery PNG at the exact requested size. For example, a 900×383 WeChat cover uses `0 0 900 383`, a 1800×766 preview, and a 900×383 delivery PNG.
+
 Keep the SVG responsive with `width="100%"`, `height="auto"`, and `preserveAspectRatio="xMidYMid meet"` when it is embedded. Do not rasterize and reinsert the diagram into an SVG shell.
 
 ## Structure
@@ -39,18 +43,21 @@ The root SVG should include:
 - Prefix reusable IDs with the diagram name.
 - Keep visible words as `<text>` and `<tspan>`; do not convert them to paths.
 - Avoid `<foreignObject>` for final diagrams because layout and font rendering vary across viewers.
+- In an Editorial Cover, an embedded raster Brand Logo is permitted when the supplied source is raster-only. Embed it as a data URI and set `data-asset-role="brand-logo"`; do not leave the final SVG dependent on a neighboring local file.
 - Add `vector-effect="non-scaling-stroke"` to important strokes when the SVG will be resized.
 - Put relations behind nodes unless a deliberate overlay is required.
 
 ## Typography
 
-Use classes for script-aware type:
+For Diagram Mode, use classes for the stable script-aware defaults:
 
 ```css
 .zh { font-family: "Songti SC", SimSun, STSong, serif; }
 .en { font-family: "Times New Roman", Times, serif; }
 .math { font-family: "STIX Two Math", "Cambria Math", serif; }
 ```
+
+Editorial Cover Mode can select another installed CJK family when the requested tone requires it. Keep a conservative fallback stack and follow [editorial-cover.md](editorial-cover.md). Verify the actual rendered glyphs; CSS font-family text alone cannot prove that a font loaded.
 
 SVG does not perform reliable automatic word wrapping. Write each line explicitly with `<tspan x="..." dy="...">`. For each text block:
 
@@ -61,6 +68,15 @@ SVG does not perform reliable automatic word wrapping. Write each line explicitl
 - inspect the actual installed-font rendering before approving.
 
 If a node requires more than four lines, shorten the copy, enlarge the node, or split the diagram.
+
+### Visual-mass alignment in wide cards
+
+Treat a wide note, warning, conclusion, or handoff card differently from a dense information card:
+
+- When a short title plus one or two short lines occupies less than about two-thirds of a wide card, center the text block horizontally and balance it vertically. Use one stable center x-coordinate on every line, for example `<text x="800" text-anchor="middle">` in a 1600-unit canvas.
+- Keep dense lists, comparison cards, and label-plus-content grids left-aligned because their shared edge carries structure. Mark an intentional label-plus-content composition with `data-text-layout="columns"` on the card group so the validator can distinguish structure from accidental imbalance.
+- Center the block as a whole. Do not center one line while leaving related lines on unrelated anchors.
+- If centered text would become a long, hard-to-scan paragraph, wrap or narrow the card instead of forcing centering.
 
 ## Layout sequence
 
@@ -127,6 +143,8 @@ The default output is `diagram.preview.png`. Do not use Finder thumbnails, Quick
 
 If the target viewer substitutes a font, either embed a permitted font, choose an installed fallback, or document the difference. Never hide a font substitution that changes wrapping.
 
+The renderer places the SVG inline in a temporary HTML page so local subresources can resolve during review. Final Editorial Covers should still embed raster Brand Logos because the Source SVG must remain portable.
+
 ## Required review
 
 Run static validation first:
@@ -140,6 +158,7 @@ The validator checks structure, ordered-flow numbering, connector endpoints agai
 Then inspect the SVG and PNG side by side at the intended display size:
 
 - title, group, node, and note hierarchy;
+- actual font identity and fallback behavior when typography is a design decision;
 - text wrapping and baseline alignment;
 - minimum padding and sibling gaps;
 - clipping at every viewBox edge;
@@ -148,6 +167,7 @@ Then inspect the SVG and PNG side by side at the intended display size:
 - marker position and size;
 - consistent palette roles;
 - whitespace balance and reading order;
+- visual-mass balance in wide callouts: short copy is centered or the card is narrowed; intentional grids retain their alignment;
 - PNG dimensions and aspect ratio.
 
 For an edited diagram embedded in HTML or documentation, also inspect the final page and its responsive or fixed target viewport. A valid isolated SVG can still overflow its container.

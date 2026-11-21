@@ -40,6 +40,7 @@ if (!Number.isFinite(scale) || scale <= 0) usage("--scale must be a positive num
 if (extname(input).toLowerCase() !== ".svg") usage("input must be an .svg file");
 
 const source = readFileSync(input, "utf8");
+const inlineSvg = source.replace(/^\s*<\?xml[^>]*>\s*/i, "");
 const viewBoxMatch = source.match(/\bviewBox\s*=\s*["']\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/i);
 if (!viewBoxMatch) usage("SVG needs a numeric viewBox");
 
@@ -78,17 +79,20 @@ if (!browser) usage("no Chrome/Chromium browser found; pass --browser /path/to/b
 
 const tempDir = mkdtempSync(join(tmpdir(), "design-diagrams-"));
 const htmlPath = join(tempDir, "render.html");
-const svgUrl = pathToFileURL(input).href.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+const assetBaseUrl = pathToFileURL(`${dirname(input)}/`).href
+  .replaceAll("&", "&amp;")
+  .replaceAll('"', "&quot;");
 const html = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
+<base href="${assetBaseUrl}">
 <style>
   html, body { margin: 0; width: ${pixelWidth}px; height: ${pixelHeight}px; overflow: hidden; background: #fff; }
-  img { display: block; width: ${pixelWidth}px; height: ${pixelHeight}px; object-fit: contain; }
+  .canvas, .canvas > svg { display: block; width: ${pixelWidth}px; height: ${pixelHeight}px; }
 </style>
 </head>
-<body><img src="${svgUrl}" alt=""></body>
+<body><div class="canvas">${inlineSvg}</div></body>
 </html>`;
 writeFileSync(htmlPath, html, "utf8");
 
