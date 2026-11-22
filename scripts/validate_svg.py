@@ -4,7 +4,7 @@
 This catches structural mistakes and common geometry risks:
 
 - structure, ids, title/desc, standard or declared custom viewBox profile,
-  discouraged elements;
+  declared crop-safe areas, discouraged elements;
 - ordered-flow sequence numbering and visible badges;
 - connector endpoints that stop short of, or sink inside, their data-from /
   data-to node rectangles;
@@ -119,6 +119,65 @@ def check_simple_geometry(
         x, y = number(element.get("x")), number(element.get("y"))
         if x is not None and y is not None:
             warn_bounds(name, [x], [y])
+
+
+def check_safe_crop(
+    root: ET.Element,
+    viewbox: tuple[float, float, float, float],
+    errors: list[str],
+) -> None:
+    """Validate a declared platform crop and its meaning-bearing groups."""
+    raw_crop = root.get("data-safe-crop")
+    if not raw_crop:
+        return
+
+    crop = parse_viewbox(raw_crop)
+    if crop is None:
+        errors.append('data-safe-crop must contain "x y width height" with positive size')
+        return
+
+    vx, vy, vw, vh = viewbox
+    cx, cy, cw, ch = crop
+    if (
+        cx < vx - 0.5
+        or cy < vy - 0.5
+        or cx + cw > vx + vw + 0.5
+        or cy + ch > vy + vh + 0.5
+    ):
+        errors.append("data-safe-crop extends outside the viewBox")
+
+    essential_count = 0
+    for element in root.iter():
+        if element.get("data-crop-essential") != "true":
+            continue
+        essential_count += 1
+        ident = element.get("id", "unnamed crop-essential group")
+        boundary = parse_viewbox(element.get("data-boundary"))
+        if boundary is None:
+            errors.append(
+                f"crop-essential group '{ident}' needs data-boundary=\"x y width height\""
+            )
+            continue
+        bx, by, bw, bh = boundary
+        if (
+            bx < cx - 0.5
+            or by < cy - 0.5
+            or bx + bw > cx + cw + 0.5
+            or by + bh > cy + ch + 0.5
+        ):
+            errors.append(
+                f"crop-essential group '{ident}' boundary is outside data-safe-crop"
+            )
+
+    if essential_count == 0:
+        errors.append(
+            "data-safe-crop is declared but no group has data-crop-essential=\"true\""
+        )
+    else:
+        print(
+            f"Safe crop: {cw:g}×{ch:g} at ({cx:g},{cy:g}); "
+            f"essential groups: {essential_count}"
+        )
 
 
 def text_content(element: ET.Element) -> str:
@@ -662,6 +721,9 @@ def main() -> int:
                 )
             else:
                 print(f"Canvas profile: {profile} ({viewbox[2]:g}×{viewbox[3]:g})")
+
+    if viewbox is not None:
+        check_safe_crop(root, viewbox, errors)
 
     ids: dict[str, ET.Element] = {}
     for element in root.iter():

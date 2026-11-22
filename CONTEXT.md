@@ -52,6 +52,14 @@ _Avoid_: Page size, screenshot size
 A restrained, text-led article cover or social header built from typography, brand assets, simple vector motifs, and deliberate whitespace. It uses an exact platform Canvas Profile and does not contain photo compositing or free-form illustration.
 _Avoid_: Poster, banner template, diagram cover
 
+**Crop-safe Area**:
+The region that remains visible after a platform derives another aspect ratio from the source image. For a WeChat public-account cover, it is the central square inside the 2.35:1 source. The complete headline and core reading order stay inside it. A user-approved wide-only Brand Logo or decorative wing may sit outside it.
+_Avoid_: Approximate center, optional preview area
+
+**Wide-only Element**:
+An element intended for the 2.35:1 source but not required in the derived 1:1 crop. Typical examples are a top-left Brand Logo, low-contrast network symbols, and short microcopy in the side wings. It never carries headline meaning.
+_Avoid_: Crop-safe content, hidden headline, essential side label
+
 **High-resolution Preview**:
 A PNG Preview rendered directly from the final Source SVG at no less than twice the intended display resolution, without later stretching or aspect-ratio changes.
 _Avoid_: Upscaled image, enlarged screenshot

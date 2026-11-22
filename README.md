@@ -6,9 +6,9 @@
 
 An evidence-grounded diagram skill for Claude Code, Codex, and similar agents. It
 turns documents, code, screenshots, or prose into business relationship diagrams,
-data-flow diagrams, process and state diagrams, and system or Agent Harness
-architecture diagrams — delivered as an editable SVG (the source of truth) plus a
-high-resolution PNG for review and sharing.
+data-flow diagrams, process and state diagrams, system or Agent Harness architecture
+diagrams, and restrained editorial covers — delivered as an editable SVG (the source
+of truth) plus high-resolution PNG outputs for review and sharing.
 
 **Philosophy:** Model the domain and relationships first, then encode them with a
 coherent visual language. A polished diagram must never conceal uncertain facts,
@@ -24,6 +24,13 @@ PNG rendered directly from it:
 <name>.preview.png
 ```
 
+A WeChat public-account cover also includes the exact-size PNG and a central 1:1 crop preview:
+
+```text
+<name>.png
+<name>.square.png
+```
+
 Along the way the skill gives you:
 
 - Editable, accessible SVG with semantic groups and stable IDs
@@ -34,6 +41,7 @@ Along the way the skill gives you:
 - Numbered `1, 2, 3, 4…` connector badges for ordered processes and loops
 - Static SVG validation and browser-based PNG rendering scripts
 - Support for `16:9`, `4:3`, `3:4`, and `1:1` canvases
+- Joint design for a WeChat 2.35:1 source and its central 1:1 derived crop
 
 For a complex subject, the skill creates a diagram set:
 
@@ -47,6 +55,40 @@ session-lifecycle-detail.svg + .preview.png
 
 1. Install the skill (see [Installation](#installation))
 2. Hand your agent some source material and describe the diagram you want:
+
+### Create a WeChat public-account cover
+
+The shortest useful request needs only a headline. The skill uses a 2.35:1 wide source and also checks WeChat's central 1:1 crop:
+
+```text
+$design-diagrams Generate a WeChat public-account cover. Headline: 下一幕，真的是智能组织吗
+```
+
+When a Logo is attached, add a short instruction:
+
+```text
+$design-diagrams Generate a 2.35:1 cover. Headline: 下一幕，真的是智能组织吗.
+Use a slightly lively typeface and the attached Logo.
+```
+
+Default behavior:
+
+- Deliver an editable Source SVG, exact-size PNG, 2× PNG Preview, and central 1:1 crop preview.
+- Keep the complete headline inside the central square Crop-safe Area and readable at mobile size.
+- Preserve an attached Logo's aspect ratio and place it at the top-left of the wide cover by default. The Logo does not have to appear in the 1:1 crop.
+- Use quiet nodes, connector lines, topic symbols, or short labels in the side wings when they improve balance. They remain non-essential and never compete with the headline.
+- Treat an external visual reference as layout and hierarchy inspiration only. Do not copy its Logo, background color, or distinctive artwork.
+
+To review the direction before file production:
+
+```text
+$design-diagrams Generate a WeChat public-account cover. Headline: ...
+Return the design brief and prompts only. Do not generate files in this turn.
+```
+
+Use an exact size such as `900×383` instead of a ratio when needed. Exact dimensions override the platform preset.
+
+### Create or revise a technical diagram
 
 ```text
 Use $design-diagrams to turn these product documents into a 16:9 business
@@ -220,6 +262,7 @@ design-diagrams/
 ├── references/
 │   ├── design-resources.md   # External design sources: roles and limits
 │   ├── diagram-language.md   # Shapes, connectors, levels, color roles
+│   ├── editorial-cover.md    # Covers, Logo placement, and dual-ratio crop rules
 │   ├── style-dna.md          # Project Style DNA workflow
 │   └── svg-production.md     # SVG authoring rules
 └── scripts/

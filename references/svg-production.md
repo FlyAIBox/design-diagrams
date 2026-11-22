@@ -19,6 +19,37 @@ For an exact platform Canvas Profile, use the requested pixel dimensions as the 
 
 Keep the SVG responsive with `width="100%"`, `height="auto"`, and `preserveAspectRatio="xMidYMid meet"` when it is embedded. Do not rasterize and reinsert the diagram into an SVG shell.
 
+### Platform crop-safe areas
+
+When a platform derives another aspect ratio, declare the retained rectangle on the root SVG:
+
+```xml
+<svg viewBox="0 0 1600 681"
+     data-canvas-profile="custom"
+     data-output-kind="editorial-cover"
+     data-safe-crop="460 0 681 681">
+```
+
+Mark every meaning-bearing group with an auditable boundary:
+
+```xml
+<g id="cover-headline"
+   data-crop-essential="true"
+   data-boundary="500 190 600 310">...</g>
+```
+
+The strict validator checks that each essential boundary is contained by the declared crop. The boundary is a review contract; size it to the real rendered extent, including necessary padding.
+
+Elements designed only for the wide source can declare their role without becoming crop-essential:
+
+```xml
+<g id="cover-brand-logo"
+   data-crop-role="wide-only"
+   data-boundary="58 38 190 190">...</g>
+```
+
+Use `data-crop-role="wide-only"` for a user-approved top-left Brand Logo and for quiet side-wing decoration. Do not use it to move headline words, subtitles needed for meaning, or other essential content outside the Crop-safe Area.
+
 ## Structure
 
 The root SVG should include:
@@ -159,6 +190,7 @@ Then inspect the SVG and PNG side by side at the intended display size:
 
 - title, group, node, and note hierarchy;
 - actual font identity and fallback behavior when typography is a design decision;
+- every declared Crop-safe Area and its essential groups;
 - text wrapping and baseline alignment;
 - minimum padding and sibling gaps;
 - clipping at every viewBox edge;
