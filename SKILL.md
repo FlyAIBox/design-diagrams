@@ -1,6 +1,6 @@
 ---
 name: design-diagrams
-description: Create or revise evidence-grounded technical diagrams and restrained typographic article covers as editable SVG with rendered PNG outputs. Use for article 配图, business relationships, data flow, process or state models, system architecture, or a text-led social header. Supports short cover requests that provide only a title and canvas or ratio, with optional style and logo attachments. Not for statistical charts, photo editing, or free-form illustration.
+description: Create or revise evidence-grounded technical diagrams and restrained typographic article covers as editable SVG with rendered PNG outputs. Use for article 配图, business relationships, data flow, process or state models, system architecture, or a text-led social header, including WeChat wide-plus-square Dual-view Masters. Supports short cover requests that provide only a title and canvas or ratio, with optional style and logo attachments. Not for statistical charts, photo editing, or free-form illustration.
 ---
 
 # Design Diagrams
@@ -14,7 +14,7 @@ Prefer short user requests. Do not require the user to reproduce the internal br
 For an Editorial Cover, this is sufficient:
 
 ```text
-$design-diagrams 生成微信公众号头图，900×383，标题：技术不再有护城河后，软件工程师该怎么办。参考附件风格，使用附件 Logo。
+$design-diagrams 生成微信公众号双视图头图，标题：技术不再有护城河后，软件工程师该怎么办。参考附件风格，使用附件 Logo。
 ```
 
 A ratio can replace exact dimensions:
@@ -25,7 +25,11 @@ $design-diagrams 生成文章头图，比例 2.35:1，标题：……，风格�
 
 Automatically route requests containing “头图”, “封面”, “cover”, or “header” to Editorial Cover Mode. Read [references/editorial-cover.md](references/editorial-cover.md), infer the full cover brief, and proceed to Source SVG and PNG outputs. Stop at a prompt package only when the user explicitly says “先出提示词”, “prompt first”, or equivalent.
 
-For a WeChat public-account cover, treat the wide 2.35:1 image and its central 1:1 crop as two required views of one design. Keep the complete headline and the core reading order inside the central square safe crop. A supplied Brand Logo may stay in the wide cover's top-left corner when requested; mark it as wide-only and do not require it to survive the square crop. Use both side wings for quiet, non-essential symbols or microcopy when they improve balance. Deliver a square crop preview.
+For a WeChat public-account cover, default to one **Dual-view Master** that contains two independently composed panels: a `900×383` wide cover, an `8×383` neutral gutter, and a `383×383` square cover, for a total canvas of `1291×383` (about `3.371:1`). The panels share one brand system, but they may use different line breaks, type scales, alignment, and quiet motifs. Keep the exact headline in both panels. Export the master, the wide panel, and the square panel. Read [references/editorial-cover.md](references/editorial-cover.md) for the panel contract.
+
+Use the legacy central-square crop only when the user explicitly asks for one 2.35:1 source whose centre must also work as a 1:1 crop. Do not force the Dual-view Master into that constraint.
+
+When the user gives no colour or type direction, or asks to reuse a previous 头图 style, use the house preset in [references/wechat-cover-preset.md](references/wechat-cover-preset.md) and start from [assets/brand-cover-template.svg](assets/brand-cover-template.svg). It fixes the palette (ink blue `#171F36`, warm white `#F5F1E8`, brand green `#42C936`), the panel-aware Kaiti scale, the motif grammar, and the logo placement. Do not re-derive those tokens.
 
 ## Non-negotiable outcomes
 
@@ -207,10 +211,13 @@ For an Editorial Cover, produce:
 <name>.png           # exact requested platform dimensions
 ```
 
-For a WeChat public-account cover, also produce:
+For a WeChat public-account cover in the default Dual-view Master mode, also produce:
 
 ```text
-<name>.square.png    # central 1:1 crop preview
+<name>.wide.png      # 900×383 wide panel
+<name>.square.png    # 383×383 square panel
 ```
+
+The regular `<name>.svg`, `<name>.png`, and `<name>.preview.png` files represent the complete `1291×383` master. In legacy central-crop mode, keep the existing wide Source SVG and deliver the derived central square preview.
 
 If the user requested prompt-first work, the prompt package is the complete deliverable for that turn. Do not create these files until the user approves the direction or asks to continue.

@@ -4,7 +4,7 @@
 This catches structural mistakes and common geometry risks:
 
 - structure, ids, title/desc, standard or declared custom viewBox profile,
-  declared crop-safe areas, discouraged elements;
+  declared crop-safe areas, WeChat dual-view panels, discouraged elements;
 - ordered-flow sequence numbering and visible badges;
 - connector endpoints that stop short of, or sink inside, their data-from /
   data-to node rectangles;
@@ -178,6 +178,154 @@ def check_safe_crop(
             f"Safe crop: {cw:g}×{ch:g} at ({cx:g},{cy:g}); "
             f"essential groups: {essential_count}"
         )
+
+
+def contains_rect(
+    outer: tuple[float, float, float, float],
+    inner: tuple[float, float, float, float],
+    tolerance: float = 0.5,
+) -> bool:
+    ox, oy, ow, oh = outer
+    ix, iy, iw, ih = inner
+    return (
+        ix >= ox - tolerance
+        and iy >= oy - tolerance
+        and ix + iw <= ox + ow + tolerance
+        and iy + ih <= oy + oh + tolerance
+    )
+
+
+def check_dual_view(
+    root: ET.Element,
+    viewbox: tuple[float, float, float, float],
+    errors: list[str],
+) -> None:
+    """Validate the two independent panels of a WeChat Dual-view Master."""
+    if root.get("data-layout-mode") != "wechat-dual-view":
+        return
+
+    if root.get("data-safe-crop"):
+        errors.append("wechat-dual-view uses independent panels; remove data-safe-crop")
+
+    if root.get("data-output-kind") != "editorial-cover":
+        errors.append(
+            'wechat-dual-view must declare data-output-kind="editorial-cover"'
+        )
+
+    panels: dict[str, tuple[float, float, float, float]] = {}
+    for role, attribute in (
+        ("wide", "data-wide-view"),
+        ("square", "data-square-view"),
+    ):
+        panel = parse_viewbox(root.get(attribute))
+        if panel is None:
+            errors.append(f'{attribute} must contain "x y width height" with positive size')
+            continue
+        panels[role] = panel
+        if not contains_rect(viewbox, panel):
+            errors.append(f"{attribute} extends outside the viewBox")
+
+    wide = panels.get("wide")
+    square = panels.get("square")
+    if wide is None or square is None:
+        return
+
+    if not math.isclose(wide[2] / wide[3], 2.35, rel_tol=0.005, abs_tol=0.005):
+        errors.append("data-wide-view must use the 2.35:1 WeChat ratio")
+    if not math.isclose(square[2] / square[3], 1.0, rel_tol=0.005, abs_tol=0.005):
+        errors.append("data-square-view must use a 1:1 ratio")
+    if not math.isclose(wide[1], square[1], abs_tol=0.5) or not math.isclose(
+        wide[3], square[3], abs_tol=0.5
+    ):
+        errors.append("wide and square views must share the same y position and height")
+
+    wx, wy, ww, wh = wide
+    sx, sy, sw, sh = square
+    overlap_x = max(0.0, min(wx + ww, sx + sw) - max(wx, sx))
+    overlap_y = max(0.0, min(wy + wh, sy + sh) - max(wy, sy))
+    if overlap_x > 0.5 and overlap_y > 0.5:
+        errors.append("data-wide-view and data-square-view must not overlap")
+
+    vx, vy, vw, vh = viewbox
+    if not (
+        math.isclose(wx, vx, abs_tol=0.5)
+        and math.isclose(wy, vy, abs_tol=0.5)
+        and math.isclose(wh, vh, abs_tol=0.5)
+        and math.isclose(sy, vy, abs_tol=0.5)
+        and math.isclose(sh, vh, abs_tol=0.5)
+        and math.isclose(sx + sw, vx + vw, abs_tol=0.5)
+    ):
+        errors.append("wide and square views must span the master from left edge to right edge")
+
+    gutter = sx - (wx + ww)
+    expected_gutter = vh * (8 / 383)
+    if not math.isclose(gutter, expected_gutter, rel_tol=0.04, abs_tol=0.5):
+        errors.append("the neutral gutter must scale from 8px at a 383px canvas height")
+
+    counts = {"wide": 0, "square": 0}
+    for element in root.iter():
+        role = element.get("data-view-essential")
+        if role is None:
+            continue
+        ident = element.get("id", "unnamed view-essential group")
+        if role not in counts:
+            errors.append(
+                f"view-essential group '{ident}' has invalid role {role!r}; use 'wide' or 'square'"
+            )
+            continue
+        counts[role] += 1
+        boundary = parse_viewbox(element.get("data-boundary"))
+        if boundary is None:
+            errors.append(
+                f"view-essential group '{ident}' needs data-boundary=\"x y width height\""
+            )
+        elif not contains_rect(panels[role], boundary):
+            errors.append(
+                f"view-essential group '{ident}' boundary is outside the {role} view"
+            )
+
+    for role, count in counts.items():
+        if count == 0:
+            errors.append(
+                f"wechat-dual-view needs at least one data-view-essential=\"{role}\" group"
+            )
+
+    headline_groups: dict[str, list[ET.Element]] = {"wide": [], "square": []}
+    for element in root.iter():
+        role = element.get("data-headline-role")
+        if role is None:
+            continue
+        if role not in headline_groups:
+            ident = element.get("id", "unnamed headline group")
+            errors.append(
+                f"headline group '{ident}' has invalid data-headline-role {role!r}"
+            )
+            continue
+        headline_groups[role].append(element)
+
+    visible_headlines: dict[str, str] = {}
+    for role, groups in headline_groups.items():
+        if len(groups) != 1:
+            errors.append(
+                f"wechat-dual-view needs exactly one data-headline-role=\"{role}\" group"
+            )
+            continue
+        visible_headlines[role] = re.sub(r"\s+", "", text_content(groups[0]))
+
+    if len(visible_headlines) == 2:
+        if visible_headlines["wide"] != visible_headlines["square"]:
+            errors.append("wide and square panels must show the same exact headline")
+        declared_headline = re.sub(r"\s+", "", root.get("data-headline") or "")
+        if not declared_headline:
+            errors.append("wechat-dual-view must declare the approved text in data-headline")
+        elif visible_headlines["wide"] != declared_headline:
+            errors.append("visible panel headline does not match root data-headline")
+
+    print(
+        f"Dual view: wide {ww:g}×{wh:g} at ({wx:g},{wy:g}); "
+        f"square {sw:g}×{sh:g} at ({sx:g},{sy:g}); gutter {gutter:g}; "
+        f"essential groups: wide {counts['wide']}, square {counts['square']}"
+    )
 
 
 def text_content(element: ET.Element) -> str:
@@ -724,6 +872,7 @@ def main() -> int:
 
     if viewbox is not None:
         check_safe_crop(root, viewbox, errors)
+        check_dual_view(root, viewbox, errors)
 
     ids: dict[str, ET.Element] = {}
     for element in root.iter():

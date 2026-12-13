@@ -53,11 +53,23 @@ A restrained, text-led article cover or social header built from typography, bra
 _Avoid_: Poster, banner template, diagram cover
 
 **Crop-safe Area**:
-The region that remains visible after a platform derives another aspect ratio from the source image. For a WeChat public-account cover, it is the central square inside the 2.35:1 source. The complete headline and core reading order stay inside it. A user-approved wide-only Brand Logo or decorative wing may sit outside it.
+The region that remains visible after a platform derives another aspect ratio from the source image. Use it for legacy or platform-required cropping. It is not the default WeChat cover model when the source can contain independent wide and square panels.
 _Avoid_: Approximate center, optional preview area
 
+**Dual-view Master**:
+One editable `1291×383` WeChat cover source that contains a `900×383` Wide Panel, an 8px neutral gutter, and a `383×383` Square Panel. Both panels show the same exact headline but may use different line breaks, scale, alignment, and motifs.
+_Avoid_: Stretched banner, square crop, two unrelated covers
+
+**Wide Panel**:
+The `900×383` landscape composition inside a Dual-view Master. It provides the 2.35:1 WeChat list view and remains understandable without the Square Panel.
+_Avoid_: Left crop, banner half
+
+**Square Panel**:
+The `383×383` compact composition inside a Dual-view Master. It provides the 1:1 sharing view and remains understandable without the Wide Panel.
+_Avoid_: Central crop, thumbnail copy
+
 **Wide-only Element**:
-An element intended for the 2.35:1 source but not required in the derived 1:1 crop. Typical examples are a top-left Brand Logo, low-contrast network symbols, and short microcopy in the side wings. It never carries headline meaning.
+In legacy central-crop mode, an element intended for the 2.35:1 source but not required in the derived 1:1 crop. Typical examples are a top-left Brand Logo, low-contrast network symbols, and short microcopy in the side wings. It never carries headline meaning.
 _Avoid_: Crop-safe content, hidden headline, essential side label
 
 **High-resolution Preview**:

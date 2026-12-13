@@ -1,5 +1,5 @@
 interface:
   display_name: "图解与头图设计"
-  short_description: "生成可编辑、可验证的技术图解与纯排版文章头图"
+  short_description: "生成可编辑、可验证的技术图解与双视图公众号头图"
   brand_color: "#C4DCE6"
   default_prompt: "使用 $design-diagrams 生成微信公众号头图，标题：在此填写标题。参考附件风格，使用附件 Logo。"

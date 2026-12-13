@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1291"
+     height="383"
+     viewBox="0 0 1291 383"
+     data-canvas-profile="custom"
+     data-output-kind="editorial-cover"
+     data-layout-mode="wechat-dual-view"
+     data-headline="在此填写标题"
+     data-wide-view="0 0 900 383"
+     data-square-view="908 0 383 383"
+     preserveAspectRatio="xMidYMid meet"
+     role="img"
+     aria-labelledby="brand-cover-title brand-cover-desc">
+  <title id="brand-cover-title">在此填写标题</title>
+  <desc id="brand-cover-desc">微信公众号双视图头图模板。左侧是横图构图，右侧是方图构图。</desc>
+
+  <style>
+    .zh {
+      font-family: "Kaiti SC", "STKaiti", KaiTi, "Songti SC", SimSun, STSong, serif;
+      font-kerning: normal;
+      text-rendering: geometricPrecision;
+    }
+    .en { font-family: "Times New Roman", Times, serif; }
+    .wide-headline {
+      fill: #F5F1E8;
+      font-size: 54px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+    }
+    .square-main {
+      fill: #F5F1E8;
+      font-size: 52px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .motif-line {
+      fill: none;
+      stroke: #A7B8CE;
+      stroke-width: 1.4;
+      opacity: 0.24;
+      vector-effect: non-scaling-stroke;
+    }
+    .motif-node { fill: #A7B8CE; opacity: 0.34; }
+    .motif-accent { fill: #42C936; opacity: 0.52; }
+    .micro {
+      font-family: "Times New Roman", Times, serif;
+      fill: #9BAAC2;
+      font-size: 11px;
+      letter-spacing: 2px;
+      opacity: 0.42;
+    }
+  </style>
+
+  <g id="brand-cover-background">
+    <rect x="0" y="0" width="1291" height="383" fill="#171F36"/>
+  </g>
+
+  <g id="brand-cover-wide-logo"
+     aria-label="品牌 Logo"
+     data-view-role="wide"
+     data-boundary="32 22 108 108">
+    <!-- Replace this relative starter asset with an embedded data URI in each final Source SVG. -->
+    <image x="32" y="22" width="108" height="108"
+           preserveAspectRatio="xMidYMid meet"
+           data-asset-role="brand-logo"
+           href="brand-logo.png"/>
+  </g>
+
+  <g id="brand-cover-wide-motif" aria-hidden="true" data-view-role="wide">
+    <path class="motif-line" d="M 72 270 C 122 256, 151 287, 208 278 S 300 251, 356 276"/>
+    <circle class="motif-line" cx="72" cy="270" r="12"/>
+    <circle class="motif-node" cx="72" cy="270" r="4"/>
+    <circle class="motif-accent" cx="208" cy="278" r="5"/>
+    <circle class="motif-node" cx="356" cy="276" r="4"/>
+    <text class="micro" x="52" y="330">HUMAN · AGENT · SYSTEM</text>
+  </g>
+
+  <g id="brand-cover-wide-headline"
+     data-view-essential="wide"
+     data-headline-role="wide"
+     data-boundary="170 142 680 118">
+    <text x="510" y="221" class="zh wide-headline" text-anchor="middle">在此填写标题</text>
+  </g>
+
+  <g id="brand-cover-square-headline"
+     data-view-essential="square"
+     data-headline-role="square"
+     data-boundary="934 92 331 184">
+    <text x="1099.5" y="164" class="zh square-main" text-anchor="middle">在此填写</text>
+    <text x="1099.5" y="232" class="zh square-main" text-anchor="middle">标题</text>
+  </g>
+
+  <g id="brand-cover-square-accent"
+     aria-hidden="true"
+     data-view-role="square"
+     data-boundary="1067 294 66 10">
+    <path d="M 1067 299 C 1086 296, 1116 302, 1133 298"
+          fill="none"
+          stroke="#42C936"
+          stroke-width="4"
+          stroke-linecap="round"
+          vector-effect="non-scaling-stroke"/>
+  </g>
+
+  <g id="brand-cover-square-motif" aria-hidden="true" data-view-role="square">
+    <path class="motif-line" d="M 1196 316 L 1236 286 L 1257 326"/>
+    <circle class="motif-node" cx="1196" cy="316" r="3.5"/>
+    <circle class="motif-accent" cx="1236" cy="286" r="4.5"/>
+    <circle class="motif-node" cx="1257" cy="326" r="3.5"/>
+  </g>
+</svg>

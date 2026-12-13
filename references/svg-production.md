@@ -15,11 +15,28 @@ Use a stable viewBox and export the PNG Preview directly from it.
 
 The validator checks the aspect ratio, not the absolute numbers, so a proportional viewBox is also valid. For mobile-readable 3:4 variants, `0 0 1200 1600` (PNG `2400×3200`) gives more room for the 15–20% larger type those variants need.
 
-For an exact platform Canvas Profile, use the requested pixel dimensions as the viewBox. Declare `data-canvas-profile="custom"` on the root so strict validation accepts the non-standard ratio. For an Editorial Cover, also declare `data-output-kind="editorial-cover"`. Render the review preview at 2×, then export the delivery PNG at the exact requested size. For example, a 900×383 WeChat cover uses `0 0 900 383`, a 1800×766 preview, and a 900×383 delivery PNG.
+For an exact platform Canvas Profile, use the requested pixel dimensions as the viewBox. Declare `data-canvas-profile="custom"` on the root so strict validation accepts the non-standard ratio. For an Editorial Cover, also declare `data-output-kind="editorial-cover"`. Render the review preview at 2×, then export the delivery PNG at the exact requested size. The default WeChat Dual-view Master uses `0 0 1291 383`: a `900×383` wide panel at x=0, an 8px gutter, and a `383×383` square panel at x=908.
 
 Keep the SVG responsive with `width="100%"`, `height="auto"`, and `preserveAspectRatio="xMidYMid meet"` when it is embedded. Do not rasterize and reinsert the diagram into an SVG shell.
 
 ### Platform crop-safe areas
+
+For a WeChat Dual-view Master, declare both independently composed panels:
+
+```xml
+<svg viewBox="0 0 1291 383"
+     width="1291" height="383"
+     data-canvas-profile="custom"
+     data-output-kind="editorial-cover"
+     data-layout-mode="wechat-dual-view"
+     data-headline="Approved headline"
+     data-wide-view="0 0 900 383"
+     data-square-view="908 0 383 383">
+```
+
+Mark meaning-bearing groups with `data-view-essential="wide"` or `data-view-essential="square"` and an accurate `data-boundary`. Mark the visible headline groups with matching `data-headline-role` values. The validator checks panel boundaries and verifies that both visible headline strings match root `data-headline`. The 8px gutter remains empty.
+
+Use `data-safe-crop` only for the legacy mode in which one wide source must survive a central square crop.
 
 When a platform derives another aspect ratio, declare the retained rectangle on the root SVG:
 
@@ -168,6 +185,15 @@ Render with a standards-based browser from the final SVG:
 
 ```bash
 node <skill-dir>/scripts/render_svg.mjs diagram.svg --scale 2
+```
+
+For a WeChat Dual-view Master, render the master and both panel exports from the same SVG:
+
+```bash
+node <skill-dir>/scripts/render_svg.mjs cover.svg --scale 1 --output cover.png
+node <skill-dir>/scripts/render_svg.mjs cover.svg --scale 2 --output cover.preview.png
+node <skill-dir>/scripts/render_svg.mjs cover.svg --scale 1 --clip 0,0,900,383 --output cover.wide.png
+node <skill-dir>/scripts/render_svg.mjs cover.svg --scale 1 --clip 908,0,383,383 --output cover.square.png
 ```
 
 The default output is `diagram.preview.png`. Do not use Finder thumbnails, Quick Look captures, or screenshots that are later enlarged. Do not crop or stretch the PNG after rendering.

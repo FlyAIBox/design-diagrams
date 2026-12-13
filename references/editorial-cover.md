@@ -16,12 +16,14 @@ Use these inference rules:
 
 | User input | Infer |
 | --- | --- |
-| “微信公众号头图” with no dimensions | 900×383 source plus a central 383×383 square crop preview |
+| “微信公众号头图” with no dimensions | 1291×383 Dual-view Master: 900×383 wide panel + 8px gutter + 383×383 square panel |
+| “一张图同时做横图和方图” or equivalent | Dual-view Master, with independent composition in each panel |
+| “中间方形裁切”, “central crop”, or equivalent | Legacy 2.35:1 source with one central 1:1 Crop-safe Area |
 | exact dimensions | dimensions override every preset and ratio |
 | ratio only | use a 1600 px base width and compute the nearest integer height |
 | “参考附件风格” or similar | visually classify the style-like attachment as Donor Design |
 | “使用附件 Logo” or a clearly logo-like attachment | classify it as Brand Logo and preserve it as one grouped asset |
-| supplied Logo with no placement instruction on a WeChat cover | place it at the top-left of the wide cover and treat it as wide-only |
+| supplied Logo with no placement instruction on a WeChat cover | place it at the top-left of the Wide Panel; omit it from the Square Panel unless requested |
 | no style reference | use a restrained, text-led editorial composition |
 | no Brand Logo | omit the logo; never invent one |
 | no output-stage instruction | produce Source SVG, 2× PNG Preview, and delivery PNG |
@@ -39,6 +41,7 @@ Resolve this brief before production:
 mode: editorial-cover
 platform: publication or social surface
 canvas: exact width × height
+layout_mode: single | wechat-dual-view | wechat-central-crop
 headline: exact visible text, or an explicit placeholder
 subtitle: optional exact visible text
 brand_asset: source, permitted treatment, and placement
@@ -71,7 +74,7 @@ Do not copy its background color, logo, wording, distinctive illustration, or ex
 - Preserve the logo geometry and aspect ratio.
 - Remove a flat image background only when the user's request makes that treatment clear.
 - Do not redraw, restyle, recolor, crop, or separate the logo mark and wordmark unless the user requests it.
-- Place a supplied logo as one grouped asset. For a WeChat cover, place it at the top-left of the wide source by default. Treat it as wide-only unless the user asks for it to remain visible in the 1:1 crop.
+- Place a supplied logo as one grouped asset. For a WeChat Dual-view Master, place it at the top-left of the Wide Panel by default. Repeat it in the Square Panel only when the user requests that treatment. In legacy central-crop mode, treat it as wide-only unless the user asks for it to remain visible in the 1:1 crop.
 - If the logo source is raster-only, retain the original file as evidence and document any traced or masked derivative.
 - When the source has a flat background and the user requests removal, create a transparent derivative and inspect its antialiased edges on the final background. Do not leave a color fringe.
 - Embed the approved raster derivative in the final Source SVG as a data URI. Mark the `<image>` with `data-asset-role="brand-logo"`. This keeps the SVG portable and prevents browser security rules from dropping a linked local asset during rendering.
@@ -95,7 +98,41 @@ Write prompts as production instructions. Do not refer to files as “first imag
 - Use no more than two type families. Choose real installed fonts for SVG production. Describe font character, not an unverified proprietary font name, in an image-generation prompt.
 - Do not use gradients, glass effects, glow, 3D text, noisy texture, or decorative icon collections unless the Project Style DNA explicitly requires them.
 
-## WeChat dual-ratio crop safety
+## WeChat Dual-view Master
+
+WeChat public-account covers appear in two views:
+
+- **2.35:1** in public-account lists, account messages, and content recommendations;
+- **1:1** in forwarding cards and the public-account home page.
+
+By default, compose these as two panels in one editable master instead of deriving one from the other:
+
+```text
+master: 1291×383
+wide panel:   x=0,   y=0, width=900, height=383
+gutter:       x=900, y=0, width=8,   height=383
+square panel: x=908, y=0, width=383, height=383
+```
+
+This matches the visual proportion of a `2.35:1` cover and a `1:1` cover placed side by side with a narrow neutral interval. The two panels are separate compositions of the same headline.
+
+- Keep the exact headline in both panels. Do not shorten or paraphrase one version.
+- Share the palette, type families, logo treatment, and overall brand character.
+- Let each panel choose its own line breaks, type scale, alignment, and secondary motif.
+- Treat the wide panel as a horizontal reading path. It can use one or two headline lines.
+- Treat the square panel as a compact poster. It can use two to four shorter lines.
+- Do not make the square panel a crop of the wide panel. Do not duplicate the wide panel at a smaller scale.
+- Keep all meaning-bearing content inside its own panel. The gutter carries no text, logo, or motif.
+- Place a supplied Brand Logo in the wide panel by default. Repeat it in the square panel only when the user requests that treatment.
+- Declare `data-layout-mode="wechat-dual-view"`, `data-wide-view="0 0 900 383"`, and `data-square-view="908 0 383 383"` on the root SVG.
+- Mark each meaning-bearing group with `data-view-essential="wide"` or `data-view-essential="square"` and an accurate `data-boundary`.
+- Declare the approved headline in root `data-headline`. Mark the two visible headline groups with `data-headline-role="wide"` and `data-headline-role="square"`. The validator compares their visible text after line breaks are removed.
+
+Render the complete master and inspect it as one image. Then export and inspect the two panels independently at mobile size. Reject the design when either panel clips the headline, changes the approved wording, or depends on the other panel to be understood.
+
+## Legacy central-square crop safety
+
+Use this mode only when the user explicitly requests one 2.35:1 source whose centre must also work as a 1:1 crop.
 
 WeChat public-account covers appear in two views:
 
@@ -127,6 +164,8 @@ Reject the design if either crop hides part of the headline, removes any square-
 
 ## Typography tone and revision
 
+When a brand cover preset applies (see the skill's preset references, e.g. `wechat-cover-preset.md`), its type stack and scale override the generic tone table below.
+
 Select a type family by the requested tone, not by a universal cover default:
 
 - restrained editorial: a readable Songti or Source Han Serif family;
@@ -156,7 +195,7 @@ Color must support contrast and hierarchy. Check the cover in grayscale. The hea
 
 ## Production and validation
 
-Create the Source SVG first. Render a 2× PNG Preview for review. Also export the exact requested platform PNG without cropping or stretching.
+Create the Source SVG first. Render a 2× PNG Preview for review. Also export the exact requested platform PNG without cropping or stretching. For a Dual-view Master, export the `900×383` wide panel and the `383×383` square panel from the same final SVG. Do not rebuild either panel in a separate source file.
 
 Reject and revise the cover when:
 
@@ -165,7 +204,10 @@ Reject and revise the cover when:
 - the supplied logo is distorted, redrawn, or shown with an unwanted source background;
 - the composition copies the donor's brand color, logo, wording, or distinctive artwork;
 - the headline enters the outer safe margin, or a Logo enters a margin that applies to its declared crop role;
-- the 1:1 crop removes or clips any meaning-bearing element;
+- a Dual-view panel removes, clips, or changes any meaning-bearing element;
+- the wide and square panels use different headline wording;
+- the gutter contains text, a Logo, or a meaning-bearing motif;
+- in legacy central-crop mode, the 1:1 crop removes or clips any meaning-bearing element;
 - the requested font is unavailable and the rendered cover silently uses the previous fallback;
 - mobile-size review makes the headline difficult to read;
 - the PNG changes wrapping, placement, or aspect ratio relative to the SVG.
